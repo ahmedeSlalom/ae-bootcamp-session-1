@@ -25,6 +25,30 @@ describe('API Endpoints', () => {
     });
   });
 
+  describe('DELETE /api/items/:id', () => {
+    it('should delete an existing item', async () => {
+      // First create an item to delete
+      const created = await request(app)
+        .post('/api/items')
+        .send({ name: 'To Delete' })
+        .set('Accept', 'application/json');
+
+      const response = await request(app).delete(`/api/items/${created.body.id}`);
+      expect(response.status).toBe(204);
+
+      // Verify it no longer exists
+      const getResponse = await request(app).get('/api/items');
+      const ids = getResponse.body.map((i) => i.id);
+      expect(ids).not.toContain(created.body.id);
+    });
+
+    it('should return 404 for a non-existent item', async () => {
+      const response = await request(app).delete('/api/items/99999');
+      expect(response.status).toBe(404);
+      expect(response.body).toHaveProperty('error', 'Item not found');
+    });
+  });
+
   describe('POST /api/items', () => {
     it('should create a new item', async () => {
       const newItem = { name: 'Test Item' };
